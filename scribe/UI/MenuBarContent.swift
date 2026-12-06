@@ -8,7 +8,11 @@ struct MenuBarContent: View {
     var body: some View {
         @Bindable var settings = app.settings
         // A button, not Text, so the status isn't greyed out; clicking it opens Settings for details.
-        Button(status, action: showSettings)
+        if let warning {
+            Button(warning, systemImage: "exclamationmark.triangle", action: showSettings)
+        } else {
+            Button(status, action: showSettings)
+        }
         if app.speechLoaded {
             // An absolute time, since the menu doesn't re-render while open.
             Text(app.unloadAt.map { "Models in memory until \($0.formatted(date: .omitted, time: .shortened))" } ?? "Models in memory")
@@ -33,17 +37,22 @@ struct MenuBarContent: View {
         openSettings()
     }
 
-    private var status: String {
+    /// A setup problem that stops dictation; shown with a warning icon.
+    private var warning: String? {
         if !Permissions.Kind.allCases.allSatisfy(app.permissions.isGranted) {
-            return "⚠️ Needs permissions (open Settings)"
+            return "Needs permissions (open Settings)"
         }
         guard let speech = app.models.model(id: app.settings.whisperModelID), app.models.isReady(speech) else {
-            return "⚠️ No speech model (open Settings)"
+            return "No speech model (open Settings)"
         }
         if let error = app.modelLoadError {
-            return "⚠️ \(error) (open Settings)"
+            return "\(error) (open Settings)"
         }
-        return switch app.phase {
+        return nil
+    }
+
+    private var status: String {
+        switch app.phase {
         case .recording: "Listening…"
         case .finalizing, .cleaning, .inserting: "Working…"
         default: "Hold \(app.settings.hotkey.title) to dictate"

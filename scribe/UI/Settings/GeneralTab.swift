@@ -59,6 +59,13 @@ struct GeneralTab: View {
             } header: {
                 Text("Cleanup Prompt")
             }
+
+            Section("About") {
+                LabeledContent("Version", value: Self.version)
+                // shortcut: placeholder until Sparkle is added; enable it then.
+                Button("Check for Updates…") {}
+                    .disabled(true)
+            }
         }
         .formStyle(.grouped)
         .onAppear {
@@ -66,6 +73,12 @@ struct GeneralTab: View {
             app.startHotkey()  // picks up a newly granted Input Monitoring permission
         }
     }
+
+    /// "1.0 (1)": marketing version and build number from Info.plist.
+    private static let version: String = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return "\(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?"))"
+    }()
 
     private func setLaunchAtLogin(_ enabled: Bool) {
         do {
