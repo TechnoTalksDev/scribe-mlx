@@ -8,10 +8,10 @@
   ],
   "llm": [
     { "id": "mlx-community/Qwen3-0.6B-4bit", "name": "Qwen3 0.6B", "approxMB": 351, "note": "Fastest cleanup, weakest" },
-    { "id": "mlx-community/Qwen3-1.7B-4bit", "name": "Qwen3 1.7B", "approxMB": 984, "note": "Recommended" },
-    { "id": "mlx-community/Qwen3-4B-Instruct-2507-4bit", "name": "Qwen3 4B Instruct", "approxMB": 2279, "note": "Better cleanup, slower, uses more battery" }
+    { "id": "mlx-community/Qwen3-1.7B-4bit", "name": "Qwen3 1.7B", "approxMB": 984, "note": "Faster, but often misses self-corrections" },
+    { "id": "mlx-community/Qwen3-4B-Instruct-2507-4bit", "name": "Qwen3 4B Instruct", "approxMB": 2279, "note": "Recommended: best at self-corrections" }
   ],
   "vadFile": "ggml-silero-v6.2.0.bin",
   "defaultWhisper": "small.en",
-  "defaultLLM": "mlx-community/Qwen3-1.7B-4bit"
+  "defaultLLM": "mlx-community/Qwen3-4B-Instruct-2507-4bit"
 }

@@ -67,3 +67,4 @@ fastlane/test_output
 Frameworks/
 DerivedData/
 .upstream-functions.sh
+*.profraw

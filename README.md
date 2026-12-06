@@ -14,7 +14,7 @@ No prebuilt binary yet!
 - Xcode 27 or later
 - CMake: `brew install cmake`
 - Xcode's Metal Toolchain, which MLX needs: `xcodebuild -downloadComponent MetalToolchain`
-- About 1.5 GB of disk space for the recommended models (more for the larger ones)
+- About 3 GB of disk space for the recommended models (more for the larger ones)
 
 ## Build and install
 
@@ -42,7 +42,7 @@ To avoid this entirely, select the **scribe** target in Xcode → **Signing & Ca
 Look for the waveform icon in the menu bar.
 
 1. Click it → **Settings…** → **Models**.
-2. Select **Small (English)** for speech and **Qwen3 1.7B** for cleanup. Selecting a model downloads it.
+2. Select **Small (English)** for speech and **Qwen3 4B Instruct** for cleanup. Selecting a model downloads it.
 3. In **General**, grant the three permissions below. Each one has a button that opens the right System Settings pane.
 4. Click into any text field and try it.
 
@@ -73,8 +73,8 @@ Without Accessibility, or in a password field, Scribe leaves the text on the cli
 | Cleanup model | Size | Notes |
 | --- | --- | --- |
 | Qwen3 0.6B | 351 MB | Fastest, weakest |
-| **Qwen3 1.7B** | 984 MB | Recommended |
-| Qwen3 4B Instruct | 2.3 GB | Fewer mistakes, about 2× slower |
+| Qwen3 1.7B | 984 MB | About 2.5× faster, but often keeps the wrong half of a self-correction |
+| **Qwen3 4B Instruct** | 2.3 GB | Recommended |
 | None | | Pastes the raw transcript |
 
 You can also add any MLX model from Hugging Face by its repo ID in the Models tab. The built-in list is in `scribe/Models/catalog.json`.
@@ -135,7 +135,7 @@ xcodebuild -project scribe.xcodeproj -scheme scribe -derivedDataPath .build/dd t
 .build/dd/Build/Products/Release/scribe.app/Contents/MacOS/scribe --eval-cleanup [model-folder]
 ```
 
-The Whisper tests run only once Small (English) has been downloaded in the app. `--eval-cleanup` runs 20 sample transcripts through the cleanup model and prints pass/fail and latency.
+The Whisper tests run only once Small (English) has been downloaded in the app. `--eval-cleanup` runs 26 sample transcripts through the cleanup model and prints pass/fail and latency. A self-correction sample fails if the retracted word ("two" in "two no three") is still in the output.
 
 Measured on an M-series MacBook Air with 24 GB of memory (Release build):
 
@@ -144,6 +144,6 @@ Measured on an M-series MacBook Air with 24 GB of memory (Release build):
 | small.en, 11 s clip | 250 ms, exact transcript |
 | First live text after speech starts | 0.67 s |
 | Release to pasted text, 12 s of speech | 1.6 s (transcribe 0.6 s, cleanup 0.9 s) |
-| Cleanup eval, Qwen3 1.7B | 18/20, 25-word cleanup 0.91 s |
-| Cleanup eval, Qwen3 4B Instruct | 18/20, 25-word cleanup 2.15 s |
+| Cleanup eval, Qwen3 4B Instruct | 25/26, self-corrections 10/10, 25-word cleanup 1.2 s |
+| Cleanup eval, Qwen3 1.7B | 20/26, self-corrections 6/10, 25-word cleanup 0.5 s |
 | Idle CPU | 0% |
