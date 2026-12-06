@@ -14,7 +14,10 @@ final class AppCoordinator {
 
     let live = LiveTranscriber()
 
-    private(set) var phase: SessionPhase = .idle
+    private(set) var phase: SessionPhase = .idle {
+        didSet { overlay?.setVisible(phase != .idle) }
+    }
+    @ObservationIgnored private var overlay: OverlayController?
     private(set) var level: Float = 0
     /// True while models are loading from disk at the start of a session.
     private(set) var isLoadingModels = false
@@ -42,7 +45,10 @@ final class AppCoordinator {
             Task { @MainActor in self?.level = level }
         }
         hotkey.onEvent = { [weak self] event in self?.handle(event) }
-        if !Self.isRunningTests { startHotkey() }
+        if !Self.isRunningTests {
+            overlay = OverlayController(coordinator: self)
+            startHotkey()
+        }
     }
 
     /// Unit tests run inside the app; they must not install event taps or trigger permission prompts.

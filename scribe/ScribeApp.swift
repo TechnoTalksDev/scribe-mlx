@@ -5,9 +5,12 @@ struct ScribeApp: App {
     @State private var app = AppCoordinator()
 
     var body: some Scene {
-        MenuBarExtra("Scribe", systemImage: "waveform") {
+        MenuBarExtra {
             MenuBarContent()
                 .environment(app)
+                .onAppear { app.permissions.refresh() }
+        } label: {
+            Image(systemName: app.phase == .recording ? "waveform.circle.fill" : "waveform")
         }
         .menuBarExtraStyle(.menu)
 
@@ -16,10 +19,6 @@ struct ScribeApp: App {
                 .environment(app.settings)
                 .environment(app.models)
                 .environment(app)
-        }
-
-        Window("Scribe Debug", id: "debug") {
-            DebugView().environment(app)
         }
     }
 }
