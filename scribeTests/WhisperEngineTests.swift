@@ -14,24 +14,6 @@ func loadFixture(_ name: String) throws -> [Float] {
     return Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
 }
 
-/// Word error rate: word-level edit distance divided by reference length, ignoring case and punctuation.
-func wordErrorRate(_ hypothesis: String, reference: String) -> Double {
-    func words(_ s: String) -> [String] {
-        s.lowercased().components(separatedBy: CharacterSet.alphanumerics.union(["'"]).inverted).filter { !$0.isEmpty }
-    }
-    let h = words(hypothesis), r = words(reference)
-    var row = Array(0...h.count)
-    for i in 1...max(r.count, 1) where !r.isEmpty {
-        var prev = row[0]; row[0] = i
-        for j in stride(from: 1, through: h.count, by: 1) {
-            let cur = row[j]
-            row[j] = min(row[j] + 1, row[j - 1] + 1, prev + (r[i - 1] == h[j - 1] ? 0 : 1))
-            prev = cur
-        }
-    }
-    return r.isEmpty ? Double(h.count) : Double(row[h.count]) / Double(r.count)
-}
-
 nonisolated let whisperDir = FileManager.default.homeDirectoryForCurrentUser
     .appending(path: "Library/Application Support/Scribe/Models/whisper")
 nonisolated let smallEn = whisperDir.appending(path: "ggml-small.en.bin")

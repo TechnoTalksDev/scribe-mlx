@@ -4,6 +4,12 @@ import SwiftUI
 struct ScribeApp: App {
     @State private var app = AppCoordinator()
 
+    init() {
+        if CleanupEval.isRequested {
+            Task { await CleanupEval.run(); exit(0) }
+        }
+    }
+
     var body: some Scene {
         MenuBarExtra {
             MenuBarContent()
