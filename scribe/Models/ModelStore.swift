@@ -85,6 +85,7 @@ final class ModelStore {
         guard tasks[model.id] == nil, !isReady(model) else { return }
         states[model.id] = .downloading(0)
         tasks[model.id] = Task {
+            defer { tasks[model.id] = nil }
             do {
                 try checkFreeSpace(for: model)
                 let url = localURL(for: model)
@@ -102,18 +103,14 @@ final class ModelStore {
                 if model.kind == .llm {
                     FileManager.default.createFile(atPath: url.appending(path: ".complete").path, contents: nil)
                 }
-                tasks[model.id] = nil
                 states[model.id] = .ready
                 Log.models.info("Ready: \(model.id, privacy: .public)")
                 onReady(model)
             } catch is CancellationError {
-                tasks[model.id] = nil
                 states[model.id] = .notDownloaded
             } catch let error as URLError where error.code == .cancelled {
-                tasks[model.id] = nil
                 states[model.id] = .notDownloaded
             } catch {
-                tasks[model.id] = nil
                 states[model.id] = .failed(error.localizedDescription)
                 Log.models.error("Download failed for \(model.id, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }

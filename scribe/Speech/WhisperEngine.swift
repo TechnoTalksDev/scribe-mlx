@@ -17,8 +17,6 @@ actor WhisperEngine: SpeechRecognizer {
         return max(cores, 2)
     }()
 
-    var isLoaded: Bool { context != nil }
-
     func load(modelURL: URL, vadModelURL: URL?) throws {
         vadModelPath = vadModelURL.map(\.path)
         if modelURL == self.modelURL, context != nil { return }

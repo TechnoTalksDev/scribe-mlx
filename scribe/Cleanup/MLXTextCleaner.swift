@@ -8,8 +8,6 @@ actor MLXTextCleaner: TextCleaner {
     private var container: ModelContainer?
     private var loadedDirectory: URL?
 
-    var isLoaded: Bool { container != nil }
-
     func load(modelDirectory: URL) async throws {
         if modelDirectory == loadedDirectory, container != nil { return }
         let newContainer = try await LLMModelFactory.shared.loadContainer(from: modelDirectory, using: TransformersTokenizerLoader())

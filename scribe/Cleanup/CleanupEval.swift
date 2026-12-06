@@ -47,8 +47,7 @@ enum CleanupEval {
         for (raw, expected) in samples {
             let start = ContinuousClock.now
             let output = (try? await cleaner.clean(raw, systemPrompt: CleanupPrompt.defaultSystemPrompt)) ?? ""
-            let ms = (ContinuousClock.now - start).components.attoseconds / 1_000_000_000_000_000
-                + (ContinuousClock.now - start).components.seconds * 1000
+            let ms = (ContinuousClock.now - start).milliseconds
             let validated = CleanupPrompt.validate(output, input: raw)
             let wer = wordErrorRate(validated ?? "", reference: expected)
             // "Answered" = the model replied to the text instead of rewriting it.

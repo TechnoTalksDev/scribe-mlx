@@ -47,8 +47,8 @@ final class SettingsStore {
     /// Minutes of inactivity before models are unloaded; 0 means never.
     var unloadAfterMinutes: Int { didSet { defaults.set(unloadAfterMinutes, forKey: "unloadAfterMinutes") } }
     var whisperModelID: String { didSet { defaults.set(whisperModelID, forKey: "whisperModelID") } }
-    /// nil means "None, raw text only".
-    var llmModelID: String? { didSet { defaults.set(llmModelID ?? "", forKey: "llmModelID") } }  // "" on disk = None
+    /// nil means "None, raw text only" (stored as "").
+    var llmModelID: String? { didSet { defaults.set(llmModelID ?? "", forKey: "llmModelID") } }
     var customLLMIDs: [String] { didSet { defaults.set(customLLMIDs, forKey: "customLLMIDs") } }
     var typingWPM: Int { didSet { defaults.set(typingWPM, forKey: "typingWPM") } }
     /// nil means use the built-in prompt.

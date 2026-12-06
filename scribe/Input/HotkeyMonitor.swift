@@ -40,8 +40,6 @@ final class HotkeyMonitor {
         return !flags.intersection(others).isEmpty || sameKindOtherSide
     }
 
-    static var hasPermission: Bool { CGPreflightListenEventAccess() }
-
     /// Starts listening. Returns false if Input Monitoring isn't granted yet (and asks for it).
     @discardableResult
     func start() -> Bool {

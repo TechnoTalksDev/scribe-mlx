@@ -125,8 +125,6 @@ release  → WhisperEngine final pass → MLXTextCleaner (4 s limit, validated) 
 | `Support/` | settings, permissions, power state, logging |
 | `UI/` | overlay pill, menu, Settings tabs |
 
-The original build plan is in [`docs/plan.md`](docs/plan.md).
-
 ### Design choices
 
 - **Whisper**: greedy decoding (beam search was slower and gave the same text), English only, Silero VAD built into whisper.cpp, plus a small energy gate so silence never reaches the model. The final pass covers the whole recording.

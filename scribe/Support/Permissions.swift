@@ -42,7 +42,7 @@ final class Permissions {
 
     func refresh() {
         granted = [
-            .microphone: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+            .microphone: AudioCapture.micAuthorized,
             .inputMonitoring: CGPreflightListenEventAccess(),
             .accessibility: AXIsProcessTrusted(),
         ]

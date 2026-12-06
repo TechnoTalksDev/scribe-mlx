@@ -36,10 +36,6 @@ nonisolated final class AudioCapture: @unchecked Sendable {
 
     static var micAuthorized: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
 
-    static func requestMicAccess() async -> Bool {
-        await AVCaptureDevice.requestAccess(for: .audio)
-    }
-
     /// Clears the buffer and starts recording.
     func start() throws {
         buffer.removeAll()
@@ -104,10 +100,6 @@ nonisolated final class AudioCapture: @unchecked Sendable {
         var sum: Float = 0
         for s in samples { sum += s * s }
         return (sum / Float(samples.count)).squareRoot()
-    }
-
-    static func rms(_ samples: [Float]) -> Float {
-        samples.withUnsafeBufferPointer { rms($0) }
     }
 }
 
