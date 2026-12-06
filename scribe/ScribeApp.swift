@@ -7,6 +7,7 @@ struct ScribeApp: App {
     var body: some Scene {
         MenuBarExtra("Scribe", systemImage: "waveform") {
             MenuBarContent()
+                .environment(app)
         }
         .menuBarExtraStyle(.menu)
 
@@ -14,6 +15,11 @@ struct ScribeApp: App {
             SettingsView()
                 .environment(app.settings)
                 .environment(app.models)
+                .environment(app)
+        }
+
+        Window("Scribe Debug", id: "debug") {
+            DebugView().environment(app)
         }
     }
 }
