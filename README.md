@@ -35,7 +35,7 @@ Use a Release build: MLX is about 1.6× slower in Debug. For development you can
 
 The project uses "Sign to Run Locally", so it builds without an Apple account. macOS ties permissions to the app's signature and location, and each of these builds gets a new signature, so after a rebuild you may need to grant Input Monitoring and Accessibility again (see Troubleshooting). Installing to the same place in /Applications each time helps.
 
-To avoid this, sign with your Apple ID (a free one works). Add it in Xcode → Settings → Accounts, note your Team ID there, then install with:
+To avoid this, sign with your Apple ID (a free one works). Add it in Xcode → Settings → Accounts and create an Apple Development certificate there. `scripts/install.sh` picks up its Team ID from your keychain automatically; to choose a different team, run:
 
 ```sh
 DEVELOPMENT_TEAM=<your team id> scripts/install.sh

@@ -3,6 +3,7 @@ import SwiftUI
 struct MenuBarContent: View {
     @Environment(AppCoordinator.self) private var app
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var settings = app.settings
@@ -17,6 +18,10 @@ struct MenuBarContent: View {
         Text("Speech: \(app.models.model(id: settings.whisperModelID)?.name ?? "None")")
         Text("Cleanup: \(settings.llmModelID.flatMap { app.models.model(id: $0)?.name } ?? "None")")
         Divider()
+        Button("Welcome…") {
+            NSApp.activate()
+            openWindow(id: "welcome")
+        }
         Button("Settings…", action: showSettings)
             .keyboardShortcut(",")
         Button("Quit Scribe") { NSApp.terminate(nil) }

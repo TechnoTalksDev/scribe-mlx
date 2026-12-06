@@ -56,7 +56,7 @@ struct ModelsTab: View {
         SelectableRow(selected: selected, action: onSelect) {
             VStack(alignment: .leading) {
                 Text(model.name)
-                Text(subtitle(model)).font(.caption).foregroundStyle(.secondary)
+                Text(model.subtitle).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             switch store.state(of: model) {
@@ -74,11 +74,6 @@ struct ModelsTab: View {
                 Button("Retry") { store.download(model) }
             }
         }
-    }
-
-    private func subtitle(_ model: CatalogModel) -> String {
-        let size = model.approxMB > 0 ? "about \((Int64(model.approxMB) * 1_000_000).formatted(.byteCount(style: .file))) · " : ""
-        return size + model.note
     }
 
     private func select(_ model: CatalogModel) {
@@ -106,6 +101,14 @@ struct ModelsTab: View {
         if !settings.customLLMIDs.contains(id) { settings.customLLMIDs.append(id) }
         newRepoID = ""
         select(model)
+    }
+}
+
+extension CatalogModel {
+    /// "about 488 MB · Recommended balance…", shown under the model name.
+    var subtitle: String {
+        let size = approxMB > 0 ? "about \((Int64(approxMB) * 1_000_000).formatted(.byteCount(style: .file))) · " : ""
+        return size + note
     }
 }
 

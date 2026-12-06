@@ -5,7 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
-# Optional: DEVELOPMENT_TEAM=<team id> signs with your Apple ID so permissions survive updates.
+# Signs with your Apple Development certificate when one is in the keychain (or DEVELOPMENT_TEAM is set),
+# so permissions survive updates. Without one it falls back to ad-hoc signing.
+DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-$(security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | sed -n 's/.*OU=\([A-Z0-9]*\).*/\1/p' || true)}"
 signing=()
 if [[ -n "${DEVELOPMENT_TEAM:-}" ]]; then
   signing=(DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CODE_SIGN_IDENTITY="Apple Development" -allowProvisioningUpdates)
