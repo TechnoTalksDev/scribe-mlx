@@ -36,6 +36,7 @@ actor WhisperEngine: SpeechRecognizer {
 
     func transcribe(_ samples: [Float]) throws -> String {
         guard let context else { throw SpeechError.notLoaded }
+        // Greedy: beam search (5 beams) measured 0.84-1.5 s vs ~0.8 s for an 11 s clip with identical text.
         var params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
         params.n_threads = threadCount
         params.no_context = true

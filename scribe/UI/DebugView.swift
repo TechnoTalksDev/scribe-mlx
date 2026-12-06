@@ -8,7 +8,12 @@ struct DebugView: View {
         Form {
             Section("Hotkey") {
                 LabeledContent("Key", value: app.settings.hotkey.title)
-                LabeledContent("State", value: app.isKeyDown ? "Held" : "Up")
+                LabeledContent("Phase", value: "\(app.phase)")
+                LabeledContent("Models", value: app.isLoadingModels ? "Loading…" : "—")
+            }
+            Section("Text") {
+                (Text(app.live.stableText) + Text(" " + app.live.unstableText).foregroundStyle(.secondary))
+                Text(app.finalText).bold()
             }
             Section("Level") {
                 ProgressView(value: Double(app.level))
