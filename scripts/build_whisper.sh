@@ -21,7 +21,7 @@ git fetch -q --depth 1 origin tag "$WHISPER_TAG" && git checkout -q "$WHISPER_TA
 
 # Load upstream options and the setup/combine functions, without running its builds.
 # shortcut: depends on upstream script layout (functions defined before the first "Building for"); re-check when bumping WHISPER_TAG.
-sed -n '1,/^echo "Building for/p' build-xcframework.sh | sed '/^echo "Building for/d;/^rm -rf build-/d' > .upstream-functions.sh
+sed -n '1,/^echo "Building for/p' build-xcframework.sh | sed '/^echo "Building for/d;/^rm -rf build-/d;/libwhisper.coreml.a/d' > .upstream-functions.sh  # CoreML off: no encoder models shipped
 source .upstream-functions.sh  # bash 3.2 can't source <(...)
 
 rm -rf build-macos
@@ -31,8 +31,7 @@ cmake -B build-macos -G Xcode \
     -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
     -DCMAKE_C_FLAGS="${COMMON_C_FLAGS}" \
     -DCMAKE_CXX_FLAGS="${COMMON_CXX_FLAGS}" \
-    -DWHISPER_COREML="ON" \
-    -DWHISPER_COREML_ALLOW_FALLBACK="ON" \
+    -DWHISPER_COREML="OFF" \
     -S .
 cmake --build build-macos --config Release -- -quiet
 setup_framework_structure "build-macos" ${MACOS_MIN_OS_VERSION} "macos"
