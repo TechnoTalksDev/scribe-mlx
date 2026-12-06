@@ -2,11 +2,11 @@
 
 A menu bar Mac app for local dictation. Hold **Right Option**, speak, let go, and the cleaned-up text is pasted at your cursor in any app.
 
-- **Private:** speech recognition (whisper.cpp) and cleanup (a small MLX LLM) run on your Mac. The only network use is downloading models from Hugging Face, and your words are never written to disk or the logs.
+- **Private:** speech recognition (whisper.cpp) and cleanup (a small MLX LLM) run on your Mac. The only network use is downloading models from Hugging Face, and with no logging.
 - **Fast:** about 1 second from releasing the key to pasted text for a typical sentence.
 - **Light:** nothing runs while idle. The microphone is only on while you hold the key, and models unload after a few idle minutes.
 
-There is no prebuilt download yet, so you build it yourself.
+No prebuilt binary yet!
 
 ## Requirements
 
@@ -39,7 +39,7 @@ To avoid this entirely, select the **scribe** target in Xcode → **Signing & Ca
 
 ## First run
 
-Scribe has no Dock icon. Look for the waveform icon in the menu bar.
+Look for the waveform icon in the menu bar.
 
 1. Click it → **Settings…** → **Models**.
 2. Select **Small (English)** for speech and **Qwen3 1.7B** for cleanup. Selecting a model downloads it.
@@ -56,7 +56,7 @@ Without Accessibility, or in a password field, Scribe leaves the text on the cli
 
 ## Using it
 
-- **Hold** Right Option to record. A glass pill near the bottom of the screen shows the live transcript.
+- **Hold** Right Option to record. A pill near the bottom of the screen shows the live transcript.
 - **Release** to finish. Filler words, false starts and self-corrections are removed, and the text is pasted.
 - **Press Esc** (or any other key) while holding to cancel. Taps shorter than 0.3 s are ignored.
 
