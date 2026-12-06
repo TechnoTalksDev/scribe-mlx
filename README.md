@@ -2,11 +2,11 @@
 
 A menu bar Mac app for local dictation. Hold **Right Option**, speak, let go, and the cleaned-up text is pasted at your cursor in any app.
 
-- **Private:** speech recognition (whisper.cpp) and cleanup (a small MLX LLM) both run on your Mac. The only network use is downloading models from Hugging Face. No transcript text is ever written to disk or to the logs.
-- **Fast:** about 1 second from releasing the key to pasted text for a typical sentence on an M-series MacBook Air.
+- **Private:** speech recognition (whisper.cpp) and cleanup (a small MLX LLM) run on your Mac. The only network use is downloading models from Hugging Face, and your words are never written to disk or the logs.
+- **Fast:** about 1 second from releasing the key to pasted text for a typical sentence.
 - **Light:** nothing runs while idle. The microphone is only on while you hold the key, and models unload after a few idle minutes.
 
-There is no prebuilt download yet. You build it yourself in Xcode, which takes a few minutes.
+There is no prebuilt download yet, so you build it yourself.
 
 ## Requirements
 
@@ -21,23 +21,21 @@ There is no prebuilt download yet. You build it yourself in Xcode, which takes a
 ```sh
 git clone https://github.com/TechnoTalksDev/scribe.git
 cd scribe
-scripts/build_whisper.sh   # ~20 s: builds Frameworks/whisper.xcframework (macOS only, static)
+scripts/build_whisper.sh   # builds whisper.cpp into Frameworks/
 xcodebuild -project scribe.xcodeproj -scheme scribe -configuration Release -derivedDataPath .build/dd build
 ditto .build/dd/Build/Products/Release/scribe.app /Applications/Scribe.app
 open /Applications/Scribe.app
 ```
 
-If `xcodebuild` complains that it needs Xcode rather than the Command Line Tools, either run `sudo xcode-select -s /Applications/Xcode.app` or prefix the commands with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+The first build downloads the Swift packages and takes a few minutes. If `xcodebuild` says it needs Xcode rather than the Command Line Tools, run `sudo xcode-select -s /Applications/Xcode.app` first.
 
-The first build resolves the Swift packages (mlx-swift-lm, swift-huggingface, swift-transformers) and takes a few minutes.
-
-**Why Release and /Applications?** MLX is about 1.6× slower in Debug builds. Running from a fixed location in /Applications keeps macOS permission grants attached to the same app. For development you can also open `scribe.xcodeproj` and press ⌘R.
+Use a Release build: MLX is about 1.6× slower in Debug. For development you can also open `scribe.xcodeproj` and press ⌘R.
 
 ### Signing
 
-The project uses "Sign to Run Locally" (ad-hoc), so it builds without an Apple account. The catch: macOS ties permissions to the app's signature, and every ad-hoc rebuild gets a new one, so after you rebuild you may need to grant Input Monitoring and Accessibility again (see Troubleshooting).
+The project uses "Sign to Run Locally", so it builds without an Apple account. macOS ties permissions to the app's signature and location, and each of these builds gets a new signature, so after a rebuild you may need to grant Input Monitoring and Accessibility again (see Troubleshooting). Installing to the same place in /Applications each time helps.
 
-To avoid that, open the project in Xcode, select the **scribe** target → **Signing & Capabilities**, and pick your Personal Team (a free Apple ID works). Rebuilds then keep a stable identity.
+To avoid this entirely, select the **scribe** target in Xcode → **Signing & Capabilities** and pick your Personal Team (a free Apple ID works).
 
 ## First run
 
@@ -45,8 +43,8 @@ Scribe has no Dock icon. Look for the waveform icon in the menu bar.
 
 1. Click it → **Settings…** → **Models**.
 2. Select **Small (English)** for speech and **Qwen3 1.7B** for cleanup. Selecting a model downloads it.
-3. In **General**, grant the three permissions below. Each row has a button that opens the right System Settings pane.
-4. Click into any text field, hold Right Option, speak, and let go.
+3. In **General**, grant the three permissions below. Each one has a button that opens the right System Settings pane.
+4. Click into any text field and try it.
 
 | Permission | Why |
 | --- | --- |
@@ -54,16 +52,15 @@ Scribe has no Dock icon. Look for the waveform icon in the menu bar.
 | Input Monitoring | Notices the dictation key in any app |
 | Accessibility | Pastes with a synthetic ⌘V |
 
-Without Accessibility the text is left on the clipboard and the overlay says "Copied". In password fields Scribe never pastes; it copies the text and tells you. Your previous clipboard contents are restored after a paste.
+Without Accessibility, or in a password field, Scribe leaves the text on the clipboard and the overlay says "Copied". After a normal paste, your previous clipboard contents are restored.
 
 ## Using it
 
 - **Hold** Right Option to record. A glass pill near the bottom of the screen shows the live transcript.
-- **Release** to finish. The text is cleaned up (filler words, false starts and self-corrections removed) and pasted.
-- **Press Esc** or any other key while holding to cancel. A quick tap under 0.3 s is ignored.
-- The hotkey can be changed to Left Option, Right Command or Fn in **Settings → General**.
+- **Release** to finish. Filler words, false starts and self-corrections are removed, and the text is pasted.
+- **Press Esc** (or any other key) while holding to cancel. Taps shorter than 0.3 s are ignored.
 
-Settings also let you turn cleanup off, change when live text shows, preload models at launch, change the idle unload time, launch at login, and edit the cleanup prompt. The **Stats** tab shows words dictated, speaking pace, estimated time saved and average latency.
+**Settings → General** lets you change the hotkey (Left Option, Right Command or Fn), turn cleanup off, choose when live text shows, preload models, change the idle unload time, launch at login, and edit the cleanup prompt. **Stats** shows words dictated, speaking pace, estimated time saved and average latency.
 
 ### Choosing models
 
@@ -80,24 +77,24 @@ Settings also let you turn cleanup off, change when live text shows, preload mod
 | Qwen3 4B Instruct | 2.3 GB | Fewer mistakes, about 2× slower |
 | None | | Pastes the raw transcript |
 
-You can also add any MLX model from Hugging Face by its repo ID in the Models tab. The built-in list lives in `scribe/Models/catalog.json`.
+You can also add any MLX model from Hugging Face by its repo ID in the Models tab. The built-in list is in `scribe/Models/catalog.json`.
 
-Models are stored in `~/Library/Application Support/Scribe/Models/`. Usage counters (never any text) are in `~/Library/Application Support/Scribe/stats.json`. To uninstall, delete the app and that `Scribe` folder.
+Models and usage counters are stored in `~/Library/Application Support/Scribe/`. To uninstall, delete the app and that folder.
 
 ## Troubleshooting
 
-**I can't turn on Input Monitoring or Accessibility, or the toggle is on but nothing happens.** This usually follows a rebuild, because the stored grant belongs to the old signature. Quit Scribe, reset its entries, then reopen it and grant them again:
+**I can't turn on Input Monitoring or Accessibility, or it's on but nothing happens.** The stored permission belongs to an older build. Quit Scribe, reset it, then reopen Scribe and grant it again:
 
 ```sh
 tccutil reset ListenEvent local.scribe.app
 tccutil reset Accessibility local.scribe.app
 ```
 
-**The first dictation is slow.** The models load on first use and after the idle unload, which takes a few seconds (the overlay says "Loading"). Turn on **Preload models at launch** or set **Unload models after idle** to Never.
+**The first dictation is slow.** Models take a few seconds to load the first time and after an idle unload (the overlay says "Loading"). Turn on **Preload models at launch** or set **Unload models after idle** to Never.
 
 **Fn opens the emoji picker.** Change "Press 🌐 key to" in System Settings → Keyboard, or use another hotkey.
 
-**What happened?** Scribe logs session steps and timings (never your words):
+**Something else went wrong.** Scribe logs each step and its timing:
 
 ```sh
 log show --last 1h --predicate 'subsystem == "local.scribe"'
@@ -107,7 +104,7 @@ log show --last 1h --predicate 'subsystem == "local.scribe"'
 
 ```
 hold key → AudioCapture (16 kHz mono) → LiveTranscriber (partial text in the glass pill)
-release  → WhisperEngine final pass → MLXTextCleaner (4 s limit, validated) → TextInserter (paste, restore clipboard)
+release  → WhisperEngine final pass → MLXTextCleaner → TextInserter (paste, restore clipboard)
 ```
 
 `App/AppCoordinator.swift` runs the session as a small state machine. Every other piece sits behind a protocol (`SpeechRecognizer`, `TextCleaner`, `TextInserting`, `AudioSource`) so it can be swapped or faked in tests.
@@ -127,9 +124,9 @@ release  → WhisperEngine final pass → MLXTextCleaner (4 s limit, validated) 
 
 ### Design choices
 
-- **Whisper**: greedy decoding (beam search was slower and gave the same text), English only, Silero VAD built into whisper.cpp, plus a small energy gate so silence never reaches the model. The final pass covers the whole recording.
+- **Whisper**: greedy decoding (beam search was slower with the same text), English only, and whisper.cpp's built-in Silero VAD plus a small energy gate so silence never reaches the model.
 - **Live text** refreshes every 0.7 s on power and 1.2 s on battery, half as often when the Mac is hot, and turns off in Low Power Mode (setting: Automatic).
-- **Cleanup** uses the model's chat template with thinking turned off and temperature 0. It falls back to the raw transcript when the output is empty, much longer or shorter than the input, a refusal, or later than 4 s.
+- **Cleanup** runs at temperature 0 with thinking turned off. The raw transcript is pasted instead when the output is empty, much longer or shorter than the input, a refusal, or takes over 4 s.
 
 ## Tests and evals
 
@@ -138,7 +135,7 @@ xcodebuild -project scribe.xcodeproj -scheme scribe -derivedDataPath .build/dd t
 .build/dd/Build/Products/Release/scribe.app/Contents/MacOS/scribe --eval-cleanup [model-folder]
 ```
 
-The Whisper regression tests need `ggml-small.en.bin` downloaded through the app and are skipped otherwise. `--eval-cleanup` runs 20 sample transcripts through the cleanup model and prints pass/fail and latency.
+The Whisper tests run only once Small (English) has been downloaded in the app. `--eval-cleanup` runs 20 sample transcripts through the cleanup model and prints pass/fail and latency.
 
 Measured on an M-series MacBook Air with 24 GB of memory (Release build):
 
