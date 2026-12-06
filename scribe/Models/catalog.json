@@ -1,0 +1,17 @@
+{
+  "whisper": [
+    { "id": "tiny.en", "name": "Tiny (English)", "approxMB": 78, "note": "Fastest, least accurate" },
+    { "id": "base.en", "name": "Base (English)", "approxMB": 148, "note": "Good for short phrases" },
+    { "id": "small.en", "name": "Small (English)", "approxMB": 488, "note": "Recommended balance of speed and accuracy" },
+    { "id": "medium.en", "name": "Medium (English)", "approxMB": 1534, "note": "Slower, uses more battery" },
+    { "id": "large-v3-turbo", "name": "Large v3 Turbo", "approxMB": 1625, "note": "Most accurate, slowest, uses the most battery" }
+  ],
+  "llm": [
+    { "id": "mlx-community/Qwen3-0.6B-4bit", "name": "Qwen3 0.6B", "approxMB": 351, "note": "Fastest cleanup, weakest" },
+    { "id": "mlx-community/Qwen3-1.7B-4bit", "name": "Qwen3 1.7B", "approxMB": 984, "note": "Recommended" },
+    { "id": "mlx-community/Qwen3-4B-Instruct-2507-4bit", "name": "Qwen3 4B Instruct", "approxMB": 2279, "note": "Better cleanup, slower, uses more battery" }
+  ],
+  "vadFile": "ggml-silero-v6.2.0.bin",
+  "defaultWhisper": "small.en",
+  "defaultLLM": "mlx-community/Qwen3-1.7B-4bit"
+}
