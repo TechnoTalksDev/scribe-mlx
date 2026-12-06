@@ -37,8 +37,9 @@ final class AppCoordinator {
     /// True while models are loading from disk at the start of a session.
     private(set) var isLoadingModels = false
 
-    /// Cleanup gives up after this long and pastes the raw text instead.
-    @ObservationIgnored var cleanupTimeout: Duration = .seconds(4)
+    /// How long cleanup may take for a transcript of this many words before the raw text is pasted instead.
+    /// Measured on Qwen3 4B: about 0.5 s + 30 ms per word, so this leaves ~1.7× headroom (212 words: 6.6 s of 11.6 s).
+    @ObservationIgnored var cleanupTimeout: (Int) -> Duration = { words in .seconds(max(4, 1 + 0.05 * Double(words))) }
     @ObservationIgnored private var overlay: OverlayController?
     @ObservationIgnored private var pressedAt = ContinuousClock.now
     @ObservationIgnored private var loadTask: Task<Void, Error>?
@@ -159,10 +160,11 @@ final class AppCoordinator {
             var text = raw
             var cleanupMs: Int?
             var fellBack = false
-            if cleanerLoaded, settings.cleanupEnabled, raw.split(separator: " ").count >= 4 {
+            let rawWords = raw.split(separator: " ").count
+            if cleanerLoaded, settings.cleanupEnabled, rawWords >= 4 {
                 phase = .cleaning
                 let prompt = settings.customCleanupPrompt ?? CleanupPrompt.defaultSystemPrompt
-                let output = try? await withTimeout(cleanupTimeout) { [cleaner] in try await cleaner.clean(raw, systemPrompt: prompt) }
+                let output = try? await withTimeout(cleanupTimeout(rawWords)) { [cleaner] in try await cleaner.clean(raw, systemPrompt: prompt) }
                 if let output, let valid = CleanupPrompt.validate(output, input: raw) { text = valid } else { fellBack = true }
                 cleanupMs = (ContinuousClock.now - whisperDone).milliseconds
             }

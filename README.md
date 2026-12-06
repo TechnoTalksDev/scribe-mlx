@@ -22,10 +22,10 @@ No prebuilt binary yet!
 git clone https://github.com/TechnoTalksDev/scribe.git
 cd scribe
 scripts/build_whisper.sh   # builds whisper.cpp into Frameworks/
-xcodebuild -project scribe.xcodeproj -scheme scribe -configuration Release -derivedDataPath .build/dd build
-ditto .build/dd/Build/Products/Release/scribe.app /Applications/Scribe.app
-open /Applications/Scribe.app
+scripts/install.sh         # builds Release, installs to /Applications and launches it
 ```
+
+Run `scripts/install.sh` again to update. Settings, models and stats are kept.
 
 The first build downloads the Swift packages and takes a few minutes. If `xcodebuild` says it needs Xcode rather than the Command Line Tools, run `sudo xcode-select -s /Applications/Xcode.app` first.
 
@@ -126,7 +126,7 @@ release  → WhisperEngine final pass → MLXTextCleaner → TextInserter (paste
 
 - **Whisper**: greedy decoding (beam search was slower with the same text), English only, and whisper.cpp's built-in Silero VAD plus a small energy gate so silence never reaches the model.
 - **Live text** refreshes every 0.7 s on power and 1.2 s on battery, half as often when the Mac is hot, and turns off in Low Power Mode (setting: Automatic).
-- **Cleanup** runs at temperature 0 with thinking turned off. The raw transcript is pasted instead when the output is empty, much longer or shorter than the input, a refusal, or takes over 4 s.
+- **Cleanup** runs at temperature 0 with thinking turned off. The raw transcript is pasted instead when the output is empty, much longer or shorter than the input, a refusal, or too slow (the limit grows with length: 4 s for short dictation, about 12 s for 200 words).
 
 ## Tests and evals
 

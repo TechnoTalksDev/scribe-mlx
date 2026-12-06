@@ -73,6 +73,23 @@ enum CleanupEval {
         let start = ContinuousClock.now
         _ = try? await cleaner.clean(long, systemPrompt: CleanupPrompt.defaultSystemPrompt)
         print("25-word cleanup: \(ContinuousClock.now - start)")
+
+        // A ~1-minute rant, to size the cleanup timeout for long dictation.
+        let rant = """
+            okay so for the new onboarding flow um I think we should start with the permissions screen first because right now \
+            people skip it and then nothing works and they get confused uh and then after that we show the model download with a \
+            progress bar and maybe a short explanation of why it's so big like two gigabytes is a lot if you're on a slow connection \
+            so we should probably let them pick the smaller model first and upgrade later um the other thing is the settings window \
+            feels kind of cramped I'd like to move the cleanup prompt editor into its own tab or maybe a sheet that opens from a button \
+            and also the stats tab should show the fallback rate more prominently because that's how we know if the model is struggling \
+            oh and for the release I was thinking Friday no actually let's do Monday so we have the weekend to test it on a couple of \
+            different machines especially an older M1 with eight gigabytes because memory might be tight there with the four B model \
+            loaded alongside whisper and the browser and everything else people usually have open so yeah let's write that down and \
+            assign the permissions work to whoever is free first
+            """
+        let rantStart = ContinuousClock.now
+        let rantOut = (try? await cleaner.clean(rant, systemPrompt: CleanupPrompt.defaultSystemPrompt)) ?? ""
+        print("\(evalWords(rant).count)-word cleanup: \(ContinuousClock.now - rantStart), \(evalWords(rantOut).count) words out")
         print("RESULT: \(passed)/\(samples.count) passed, corrections \(correctionsPassed)/\(corrections), \(answeredQuestions) answered instead of cleaned")
     }
 }

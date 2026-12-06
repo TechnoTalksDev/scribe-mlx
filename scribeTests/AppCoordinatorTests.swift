@@ -90,7 +90,7 @@ struct AppCoordinatorTests {
 
     @Test func cleanupTimeoutFallsBackToRawText() async {
         cleaner.delay = .seconds(5)
-        app.cleanupTimeout = .milliseconds(100)
+        app.cleanupTimeout = { _ in .milliseconds(100) }
         await dictate()
         #expect(inserter.inserted == ["um so this is a test of the dictation"])
         #expect(app.stats.today().cleanupFallbacks == 1)
