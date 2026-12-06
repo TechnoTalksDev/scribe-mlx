@@ -28,7 +28,10 @@ final class AppCoordinator {
     @ObservationIgnored let hotkey = HotkeyMonitor()
 
     private(set) var phase: SessionPhase = .idle {
-        didSet { overlay?.setVisible(phase != .idle) }
+        didSet {
+            overlay?.setVisible(phase != .idle)
+            Log.app.info("Phase: \(String(describing: self.phase), privacy: .public)")
+        }
     }
     private(set) var level: Float = 0
     /// True while models are loading from disk at the start of a session.
@@ -93,6 +96,7 @@ final class AppCoordinator {
     }
 
     func handle(_ event: HotkeyMonitor.Event) {
+        Log.app.info("Hotkey: \(String(describing: event), privacy: .public)")
         switch event {
         case .pressed: beginRecording()
         case .released: endRecording()
