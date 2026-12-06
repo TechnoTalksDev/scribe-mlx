@@ -36,6 +36,8 @@ final class AppCoordinator {
     private(set) var level: Float = 0
     /// True while models are loading from disk at the start of a session.
     private(set) var isLoadingModels = false
+    /// The last model load failure, shown in the menu until a load succeeds.
+    private(set) var modelLoadError: String?
 
     /// How long cleanup may take for a transcript of this many words before the raw text is pasted instead.
     /// Measured on Qwen3 4B: about 0.5 s + 30 ms per word, so this leaves ~1.7× headroom (212 words: 6.6 s of 11.6 s).
@@ -45,8 +47,11 @@ final class AppCoordinator {
     @ObservationIgnored private var loadTask: Task<Void, Error>?
     @ObservationIgnored private(set) var sessionTask: Task<Void, Never>?
     @ObservationIgnored private var unloadTask: Task<Void, Never>?
-    @ObservationIgnored private var speechLoaded = false
+    /// True while the speech model is in memory; the menu shows it.
+    private(set) var speechLoaded = false
     @ObservationIgnored private var cleanerLoaded = false
+    /// When idle models will be unloaded; nil while dictating or when they never unload.
+    private(set) var unloadAt: Date?
 
     /// Unit tests and `--eval-cleanup` run inside the app; they must not install event taps or show UI.
     static let isHeadless = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil || CleanupEval.isRequested
@@ -124,6 +129,7 @@ final class AppCoordinator {
             return
         }
         unloadTask?.cancel()
+        unloadAt = nil
         pressedAt = .now
         phase = .recording
         loadTask = loadModels()
@@ -218,8 +224,14 @@ final class AppCoordinator {
             isLoadingModels = !speechLoaded
             defer { isLoadingModels = false }
             if let whisper {
-                try await speech.load(modelURL: whisper, vadModelURL: vad)
-                speechLoaded = true
+                do {
+                    try await speech.load(modelURL: whisper, vadModelURL: vad)
+                    speechLoaded = true
+                    modelLoadError = nil
+                } catch {
+                    modelLoadError = "Speech model failed to load"
+                    throw error
+                }
             }
             if let llm {
                 do {
@@ -229,6 +241,7 @@ final class AppCoordinator {
                     // Cleanup is optional: keep dictating with raw text.
                     Log.cleanup.error("Cleanup model failed to load: \(error.localizedDescription, privacy: .public)")
                     cleanerLoaded = false
+                    modelLoadError = "Cleanup model failed to load"
                 }
             } else {
                 cleanerLoaded = false
@@ -240,7 +253,9 @@ final class AppCoordinator {
     private func scheduleUnload() {
         unloadTask?.cancel()
         let minutes = settings.unloadAfterMinutes
+        unloadAt = nil
         guard minutes > 0 else { return }
+        unloadAt = .now.addingTimeInterval(TimeInterval(minutes * 60))
         unloadTask = Task {
             try? await Task.sleep(for: .seconds(minutes * 60))
             guard !Task.isCancelled, phase == .idle else { return }
@@ -248,6 +263,7 @@ final class AppCoordinator {
             await cleaner.unload()
             speechLoaded = false
             cleanerLoaded = false
+            unloadAt = nil
             Log.app.info("Unloaded models after \(minutes) idle minutes")
         }
     }

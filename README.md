@@ -35,7 +35,13 @@ Use a Release build: MLX is about 1.6× slower in Debug. For development you can
 
 The project uses "Sign to Run Locally", so it builds without an Apple account. macOS ties permissions to the app's signature and location, and each of these builds gets a new signature, so after a rebuild you may need to grant Input Monitoring and Accessibility again (see Troubleshooting). Installing to the same place in /Applications each time helps.
 
-To avoid this entirely, select the **scribe** target in Xcode → **Signing & Capabilities** and pick your Personal Team (a free Apple ID works).
+To avoid this, sign with your Apple ID (a free one works). Add it in Xcode → Settings → Accounts, note your Team ID there, then install with:
+
+```sh
+DEVELOPMENT_TEAM=<your team id> scripts/install.sh
+```
+
+Grant the permissions once more after the first signed install; later updates keep them. If Xcode says the bundle ID is unavailable for your team, change `PRODUCT_BUNDLE_IDENTIFIER` in the project to your own.
 
 ## First run
 
@@ -86,8 +92,8 @@ Models and usage counters are stored in `~/Library/Application Support/Scribe/`.
 **I can't turn on Input Monitoring or Accessibility, or it's on but nothing happens.** The stored permission belongs to an older build. Quit Scribe, reset it, then reopen Scribe and grant it again:
 
 ```sh
-tccutil reset ListenEvent local.scribe.app
-tccutil reset Accessibility local.scribe.app
+tccutil reset ListenEvent com.technotalksdev.scribe
+tccutil reset Accessibility com.technotalksdev.scribe
 ```
 
 **The first dictation is slow.** Models take a few seconds to load the first time and after an idle unload (the overlay says "Loading"). Turn on **Preload models at launch** or set **Unload models after idle** to Never.

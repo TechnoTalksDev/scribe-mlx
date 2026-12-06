@@ -6,24 +6,37 @@ struct MenuBarContent: View {
 
     var body: some View {
         @Bindable var settings = app.settings
-        Text(status)
+        // A button, not Text, so the status isn't greyed out; clicking it opens Settings for details.
+        Button(status, action: showSettings)
+        if app.speechLoaded {
+            // An absolute time, since the menu doesn't re-render while open.
+            Text(app.unloadAt.map { "Models in memory until \($0.formatted(date: .omitted, time: .shortened))" } ?? "Models in memory")
+        }
         Divider()
         Toggle("Cleanup", isOn: $settings.cleanupEnabled)
         Text("Speech: \(app.models.model(id: settings.whisperModelID)?.name ?? "None")")
         Text("Cleanup: \(settings.llmModelID.flatMap { app.models.model(id: $0)?.name } ?? "None")")
         Divider()
-        Button("Settings…") {
-            NSApp.activate()  // no Dock icon, so bring the app forward first
-            openSettings()
-        }
-        .keyboardShortcut(",")
+        Button("Settings…", action: showSettings)
+            .keyboardShortcut(",")
         Button("Quit Scribe") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 
+    private func showSettings() {
+        NSApp.activate()  // no Dock icon, so bring the app forward first
+        openSettings()
+    }
+
     private var status: String {
-        if !app.permissions.isGranted(.inputMonitoring) || !app.permissions.isGranted(.microphone) {
-            return "Needs permissions (open Settings)"
+        if !Permissions.Kind.allCases.allSatisfy(app.permissions.isGranted) {
+            return "⚠️ Needs permissions (open Settings)"
+        }
+        guard let speech = app.models.model(id: app.settings.whisperModelID), app.models.isReady(speech) else {
+            return "⚠️ No speech model (open Settings)"
+        }
+        if let error = app.modelLoadError {
+            return "⚠️ \(error) (open Settings)"
         }
         return switch app.phase {
         case .recording: "Listening…"

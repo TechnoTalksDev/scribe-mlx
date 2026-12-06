@@ -88,7 +88,7 @@
         "INFOPLIST_KEY_NSMicrophoneUsageDescription": "Scribe records your voice while you hold the dictation key and transcribes it on this Mac.",
         "LD_RUNPATH_SEARCH_PATHS": "@executable_path/../Frameworks",
         "MARKETING_VERSION": "1.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "local.scribe.app",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.technotalksdev.scribe",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SDKROOT": "macosx",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
