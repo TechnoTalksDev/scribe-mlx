@@ -2,65 +2,97 @@ import Foundation
 import Observation
 import os
 
-/// Owns every component and runs the dictation session. Created once by `ScribeApp`.
+/// Records audio. `AudioCapture` is the real one; tests use a fake.
+protocol AudioSource: AnyObject {
+    var buffer: RingBuffer { get }
+    var onLevel: (@Sendable (Float) -> Void)? { get set }
+    func start() throws
+    func stop()
+}
+
+extension AudioCapture: AudioSource {}
+
+/// Owns every component and runs the dictation session:
+/// idle → recording → finalizing → cleaning → inserting → done → idle.
 @MainActor @Observable
 final class AppCoordinator {
     let settings: SettingsStore
     let models: ModelStore
+    let stats: StatsStore
     let permissions = Permissions()
-    let speech: WhisperEngine
-    @ObservationIgnored let audio = AudioCapture()
-    @ObservationIgnored let hotkey = HotkeyMonitor()
-
     let live = LiveTranscriber()
+    @ObservationIgnored let speech: any SpeechRecognizer
+    @ObservationIgnored let cleaner: any TextCleaner
+    @ObservationIgnored let inserter: any TextInserting
+    @ObservationIgnored let audio: any AudioSource
+    @ObservationIgnored let hotkey = HotkeyMonitor()
 
     private(set) var phase: SessionPhase = .idle {
         didSet { overlay?.setVisible(phase != .idle) }
     }
-    @ObservationIgnored private var overlay: OverlayController?
     private(set) var level: Float = 0
     /// True while models are loading from disk at the start of a session.
     private(set) var isLoadingModels = false
-    private(set) var finalText = ""
 
+    /// Cleanup gives up after this long and pastes the raw text instead.
+    @ObservationIgnored var cleanupTimeout: Duration = .seconds(4)
+    @ObservationIgnored private var overlay: OverlayController?
     @ObservationIgnored private var pressedAt = ContinuousClock.now
     @ObservationIgnored private var loadTask: Task<Void, Error>?
-    @ObservationIgnored private var sessionTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var sessionTask: Task<Void, Never>?
+    @ObservationIgnored private var unloadTask: Task<Void, Never>?
+    @ObservationIgnored private var speechLoaded = false
+    @ObservationIgnored private var cleanerLoaded = false
 
-    init() {
-        settings = SettingsStore()
-        models = ModelStore(customLLMIDs: settings.customLLMIDs)
-        speech = WhisperEngine()
-        models.verify = { model, url in
+    /// Unit tests and `--eval-cleanup` run inside the app; they must not install event taps or show UI.
+    static let isHeadless = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil || CleanupEval.isRequested
+
+    init(settings: SettingsStore = SettingsStore(),
+         models: ModelStore? = nil,
+         stats: StatsStore = StatsStore(),
+         speech: any SpeechRecognizer = WhisperEngine(),
+         cleaner: any TextCleaner = MLXTextCleaner(),
+         inserter: (any TextInserting)? = nil,
+         audio: any AudioSource = AudioCapture()) {
+        self.settings = settings
+        self.models = models ?? ModelStore(customLLMIDs: settings.customLLMIDs)
+        self.stats = stats
+        self.speech = speech
+        self.cleaner = cleaner
+        self.inserter = inserter ?? TextInserter()
+        self.audio = audio
+
+        self.models.verify = { model, url in
+            // Load into a separate instance so a live session isn't disturbed.
             switch model.kind {
             case .whisper:
-                let probe = WhisperEngine()  // separate context so a live session isn't disturbed
+                let probe = WhisperEngine()
                 try await probe.load(modelURL: url, vadModelURL: nil)
                 await probe.unload()
             case .llm:
-                break  // verified once MLXTextCleaner exists (Milestone 6)
+                let probe = MLXTextCleaner()
+                try await probe.load(modelDirectory: url)
+                await probe.unload()
             }
         }
         audio.onLevel = { [weak self] level in
             Task { @MainActor in self?.level = level }
         }
         hotkey.onEvent = { [weak self] event in self?.handle(event) }
-        if !Self.isRunningTests {
-            overlay = OverlayController(coordinator: self)
-            startHotkey()
-        }
+
+        guard !Self.isHeadless else { return }
+        overlay = OverlayController(coordinator: self)
+        startHotkey()
+        if settings.preloadModels { loadTask = loadModels() }
     }
 
-    /// Unit tests run inside the app; they must not install event taps or trigger permission prompts.
-    static let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-
-    /// Starts the event tap; if Input Monitoring isn't granted yet, the tap is retried when Settings refreshes permissions.
+    /// Starts the event tap; if Input Monitoring isn't granted yet, it's retried when permissions refresh.
     func startHotkey() {
         hotkey.hotkey = settings.hotkey
         hotkey.start()
     }
 
-    private func handle(_ event: HotkeyMonitor.Event) {
+    func handle(_ event: HotkeyMonitor.Event) {
         switch event {
         case .pressed: beginRecording()
         case .released: endRecording()
@@ -71,7 +103,11 @@ final class AppCoordinator {
     // MARK: - Session
 
     private func beginRecording() {
-        guard phase == .idle || phase == .done || { if case .message = phase { true } else { false } }() else { return }
+        switch phase {
+        case .idle, .done, .message: break
+        default: return  // still finishing the previous dictation
+        }
+        hotkey.hotkey = settings.hotkey  // settings apply from the next recording
         guard let whisper = models.model(id: settings.whisperModelID), models.isReady(whisper) else {
             show(.message("Download a speech model in Settings"))
             return
@@ -82,10 +118,10 @@ final class AppCoordinator {
             show(.message(AudioCapture.micAuthorized ? error.localizedDescription : "Grant Microphone access in Settings"))
             return
         }
+        unloadTask?.cancel()
         pressedAt = .now
-        finalText = ""
         phase = .recording
-        loadTask = loadModels(whisper: whisper)
+        loadTask = loadModels()
         if liveTextEnabled {
             live.start(buffer: audio.buffer, recognizer: speech, interval: PowerState.liveInterval())
         }
@@ -101,18 +137,47 @@ final class AppCoordinator {
             return
         }
         let samples = audio.buffer.last()
+        let releasedAt = ContinuousClock.now
         phase = .finalizing
-        sessionTask = Task {
-            do {
-                try await loadTask?.value
-                let raw = try await speech.transcribe(samples)
-                finalText = TranscriptFilter.clean(raw, clipWasQuiet: AudioLevel.isQuiet(samples))
-                show(.done)
-            } catch {
-                Log.app.error("Session failed: \(error.localizedDescription, privacy: .public)")
-                show(.message(error.localizedDescription))
+        sessionTask = Task { await finish(samples: samples, heldFor: heldFor, releasedAt: releasedAt) }
+    }
+
+    private func finish(samples: [Float], heldFor: Duration, releasedAt: ContinuousClock.Instant) async {
+        do {
+            try await loadTask?.value
+            let raw = TranscriptFilter.clean(try await speech.transcribe(samples), clipWasQuiet: AudioLevel.isQuiet(samples))
+            let whisperDone = ContinuousClock.now
+            guard !raw.isEmpty else {
+                phase = .idle
+                return
             }
+
+            var text = raw
+            var cleanupMs: Int?
+            var fellBack = false
+            if cleanerLoaded, settings.cleanupEnabled, raw.split(separator: " ").count >= 4 {
+                phase = .cleaning
+                let prompt = settings.customCleanupPrompt ?? CleanupPrompt.defaultSystemPrompt
+                let output = try? await withTimeout(cleanupTimeout) { [cleaner] in try await cleaner.clean(raw, systemPrompt: prompt) }
+                if let output, let valid = CleanupPrompt.validate(output, input: raw) { text = valid } else { fellBack = true }
+                cleanupMs = (ContinuousClock.now - whisperDone).milliseconds
+            }
+
+            phase = .inserting
+            let result = await inserter.insert(text)
+            stats.record(SessionRecord(words: text.split(whereSeparator: \.isWhitespace).count,
+                                       speechSeconds: heldFor.seconds,
+                                       whisperMs: (whisperDone - releasedAt).milliseconds,
+                                       cleanupMs: cleanupMs, cleanupFellBack: fellBack))
+            switch result {
+            case .pasted: show(.done)
+            case .copiedOnly(let reason): show(.message(reason))
+            }
+        } catch {
+            Log.app.error("Session failed: \(error.localizedDescription, privacy: .public)")
+            show(.message(error.localizedDescription))
         }
+        scheduleUnload()
     }
 
     private func cancelRecording() {
@@ -131,14 +196,53 @@ final class AppCoordinator {
         }
     }
 
-    /// Loads the selected models if they aren't loaded yet; the overlay shows "Loading" meanwhile.
-    private func loadModels(whisper: CatalogModel) -> Task<Void, Error> {
-        let url = models.localURL(for: whisper)
+    // MARK: - Models
+
+    /// Loads the selected models if needed; the overlay shows "Loading" meanwhile.
+    /// Loading a model that's already loaded is a no-op, and a newly selected one replaces the old.
+    private func loadModels() -> Task<Void, Error> {
+        let whisper = models.model(id: settings.whisperModelID).flatMap { models.isReady($0) ? models.localURL(for: $0) : nil }
         let vad = FileManager.default.fileExists(atPath: models.vadURL.path) ? models.vadURL : nil
+        let llm = settings.cleanupEnabled
+            ? settings.llmModelID.flatMap(models.model(id:)).flatMap { models.isReady($0) ? models.localURL(for: $0) : nil }
+            : nil
+        let previous = loadTask
         return Task {
-            isLoadingModels = !(await speech.isLoaded)
+            _ = try? await previous?.value
+            isLoadingModels = !speechLoaded
             defer { isLoadingModels = false }
-            try await speech.load(modelURL: url, vadModelURL: vad)
+            if let whisper {
+                try await speech.load(modelURL: whisper, vadModelURL: vad)
+                speechLoaded = true
+            }
+            if let llm {
+                do {
+                    try await cleaner.load(modelDirectory: llm)
+                    cleanerLoaded = true
+                } catch {
+                    // Cleanup is optional: keep dictating with raw text.
+                    Log.cleanup.error("Cleanup model failed to load: \(error.localizedDescription, privacy: .public)")
+                    cleanerLoaded = false
+                }
+            } else {
+                cleanerLoaded = false
+            }
+        }
+    }
+
+    /// Frees model memory after the idle timeout chosen in Settings.
+    private func scheduleUnload() {
+        unloadTask?.cancel()
+        let minutes = settings.unloadAfterMinutes
+        guard minutes > 0 else { return }
+        unloadTask = Task {
+            try? await Task.sleep(for: .seconds(minutes * 60))
+            guard !Task.isCancelled, phase == .idle else { return }
+            await speech.unload()
+            await cleaner.unload()
+            speechLoaded = false
+            cleanerLoaded = false
+            Log.app.info("Unloaded models after \(minutes) idle minutes")
         }
     }
 
@@ -151,4 +255,22 @@ final class AppCoordinator {
             if phase == newPhase { phase = .idle }
         }
     }
+}
+
+/// Runs `operation`, throwing `CleanupError.timedOut` if it takes longer than `limit`.
+nonisolated func withTimeout<T: Sendable>(_ limit: Duration, _ operation: @escaping @Sendable () async throws -> T) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask { try await operation() }
+        group.addTask {
+            try await Task.sleep(for: limit)
+            throw CleanupError.timedOut
+        }
+        defer { group.cancelAll() }
+        return try await group.next()!
+    }
+}
+
+extension Duration {
+    nonisolated var milliseconds: Int { Int(components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000) }
+    nonisolated var seconds: Double { Double(components.seconds) + Double(components.attoseconds) / 1e18 }
 }
