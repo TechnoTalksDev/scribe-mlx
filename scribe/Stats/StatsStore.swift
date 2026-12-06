@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -37,6 +38,10 @@ final class StatsStore {
         self.calendar = calendar
         if let data = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode([DailyStats].self, from: data) {
             days = saved
+        }
+        // Don't lose a pending debounced write when the app quits.
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.flush() }
         }
     }
 
