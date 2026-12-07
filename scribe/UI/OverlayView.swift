@@ -61,20 +61,40 @@ struct OverlayView: View {
     }
 }
 
-/// Five thin rounded bars driven by the microphone level. Plain shapes, no glass.
+/// Five thin rounded bars driven by the microphone level, filled with the app icon's
+/// gradient sliding across them. Plain shapes, no glass.
 struct LevelGlyph: View {
     var level: Float
     private let weights: [Float] = [0.5, 0.8, 1.0, 0.8, 0.5]
+    private let width: CGFloat = 20  // matches the glyph frame in OverlayView
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shimmer = false
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(weights.indices, id: \.self) { i in
-                Capsule()
-                    .frame(width: 2.5, height: CGFloat(4 + 16 * min(1, level * weights[i])))
+        // The icon's blues (its indigo end reads purple at this size); brighter in dark mode to stand out on glass.
+        let (a, b) = colorScheme == .dark
+            ? (Color(red: 0.45, green: 0.75, blue: 1.0), Color(red: 0.33, green: 0.55, blue: 1.0))
+            : (Color(red: 0.31, green: 0.64, blue: 1.0), Color(red: 0.20, green: 0.40, blue: 1.0))
+        // a→b→a→b over 3 widths, shifted by one period (2 widths) so the loop is seamless.
+        LinearGradient(colors: [a, b, a, b], startPoint: .leading, endPoint: .trailing)
+            .frame(width: width * 3)
+            .offset(x: shimmer ? -width * 2 : 0)
+            .frame(width: width, alignment: .leading)
+            .mask {
+                HStack(spacing: 2) {
+                    ForEach(weights.indices, id: \.self) { i in
+                        Capsule()
+                            .frame(width: 2.5, height: CGFloat(4 + 16 * min(1, level * weights[i])))
+                    }
+                }
+                .frame(maxHeight: .infinity)
+                .animation(.linear(duration: 0.05), value: level)
             }
-        }
-        .frame(maxHeight: .infinity)
-        .animation(.linear(duration: 0.05), value: level)
-        .accessibilityLabel("Input level")
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 2).repeatForever(autoreverses: false)) { shimmer = true }
+            }
+            .accessibilityLabel("Input level")
     }
 }

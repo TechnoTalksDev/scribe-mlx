@@ -1,6 +1,10 @@
-# Scribe
+<p align="center">
+  <img src="docs/images/icon.png" width="128" alt="Scribe app icon">
+</p>
 
-A menu bar Mac app for local dictation. Hold **Right Option**, speak, let go, and the cleaned-up text is pasted at your cursor in any app.
+<h1 align="center">scribe-mlx</h1>
+
+A menu bar app for local dictation on Apple silicon Macs. Hold **Right Option**, speak, let go, and the cleaned-up text is pasted at your cursor in any app.
 
 - **Private:** speech recognition (whisper.cpp) and cleanup (a small MLX LLM) run on your Mac. The only network use is downloading models from Hugging Face, and with no logging.
 - **Fast:** about 1 second from releasing the key to pasted text for a typical sentence.
@@ -19,8 +23,8 @@ No prebuilt binary yet!
 ## Build and install
 
 ```sh
-git clone https://github.com/TechnoTalksDev/scribe.git
-cd scribe
+git clone https://github.com/TechnoTalksDev/scribe-mlx.git
+cd scribe-mlx
 scripts/build_whisper.sh   # builds whisper.cpp into Frameworks/
 scripts/install.sh         # builds Release, installs to /Applications and launches it
 ```
