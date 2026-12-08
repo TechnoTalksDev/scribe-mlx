@@ -6,11 +6,15 @@
 
 A menu bar app for local dictation on Apple silicon Macs. Hold **Right Option**, speak, let go, and the cleaned-up text is pasted at your cursor in any app.
 
-- **Private:** speech recognition (whisper.cpp) and cleanup (a small MLX LLM) run on your Mac. The only network use is downloading models from Hugging Face, and with no logging.
+- **Private:** speech recognition (whisper.cpp) and cleanup (a small MLX LLM) run on your Mac. Audio and text never leave it. The network is used only to download models from Hugging Face, check for updates, and send [anonymous usage stats](#anonymous-usage-stats) (which you can turn off).
 - **Fast:** about 1 second from releasing the key to pasted text for a typical sentence.
 - **Light:** nothing runs while idle. The microphone is only on while you hold the key, and models unload after a few idle minutes.
 
-No prebuilt binary yet!
+## Install
+
+[Download Scribe.dmg](https://github.com/TechnoTalksDev/scribe-mlx/releases/latest/download/Scribe.dmg), open it and drag **Scribe** into Applications. It's signed and notarized, and updates itself (Settings → General → Check for Updates…).
+
+To build it yourself instead, read on.
 
 ## Requirements
 
@@ -157,3 +161,12 @@ Measured on an M-series MacBook Air with 24 GB of memory (Release build):
 | Cleanup eval, Qwen3 4B Instruct | 25/26, self-corrections 10/10, 25-word cleanup 1.2 s |
 | Cleanup eval, Qwen3 1.7B | 20/26, self-corrections 6/10, 25-word cleanup 0.5 s |
 | Idle CPU | 0% |
+
+## Anonymous usage stats
+
+Release builds send a few anonymous stats to help improve Scribe. Turn them off in Settings → General → Privacy. Builds from source send nothing.
+
+- App version, macOS version, Mac model and locale
+- Which speech and cleanup models you use, and whether cleanup and live text are on
+- Which features you use (dictating, checking for updates, downloading a model)
+- No audio, transcripts, text, or user or device ID. The server derives a country from your IP address and doesn't store the address.

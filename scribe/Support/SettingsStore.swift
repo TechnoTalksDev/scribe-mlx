@@ -53,6 +53,9 @@ final class SettingsStore {
     var typingWPM: Int { didSet { defaults.set(typingWPM, forKey: "typingWPM") } }
     /// nil means use the built-in prompt.
     var customCleanupPrompt: String? { didSet { defaults.set(customCleanupPrompt, forKey: "customCleanupPrompt") } }
+    /// Opt-out anonymous stats; `Analytics` reads this key directly.
+    static let shareUsageStatsKey = "shareUsageStats"
+    var shareUsageStats: Bool { didSet { defaults.set(shareUsageStats, forKey: Self.shareUsageStatsKey) } }
 
     init(defaults: UserDefaults = .standard, catalog: ModelCatalog = .bundled) {
         self.defaults = defaults
@@ -67,5 +70,6 @@ final class SettingsStore {
         customLLMIDs = defaults.stringArray(forKey: "customLLMIDs") ?? []
         typingWPM = defaults.object(forKey: "typingWPM") as? Int ?? 40
         customCleanupPrompt = defaults.string(forKey: "customCleanupPrompt")
+        shareUsageStats = defaults.object(forKey: Self.shareUsageStatsKey) as? Bool ?? true
     }
 }

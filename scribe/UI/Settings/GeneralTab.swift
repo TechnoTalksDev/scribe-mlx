@@ -45,6 +45,12 @@ struct GeneralTab: View {
                 PermissionRows()
             }
 
+            Section("Privacy") {
+                Toggle("Share anonymous usage stats", isOn: $settings.shareUsageStats)
+                Text("App and macOS version, which models and features you use. Never audio or text.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
             Section {
                 DisclosureGroup("Advanced") {
                     TextEditor(text: Binding(
@@ -62,9 +68,10 @@ struct GeneralTab: View {
 
             Section("About") {
                 LabeledContent("Version", value: Self.version)
-                // shortcut: placeholder until Sparkle is added; enable it then.
-                Button("Check for Updates…") {}
-                    .disabled(true)
+                Button("Check for Updates…") {
+                    Analytics.track("check_for_updates")
+                    app.updater.checkForUpdates(nil)
+                }
             }
         }
         .formStyle(.grouped)

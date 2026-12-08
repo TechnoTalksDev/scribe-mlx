@@ -105,6 +105,7 @@ final class ModelStore {
                 }
                 states[model.id] = .ready
                 Log.models.info("Ready: \(model.id, privacy: .public)")
+                Analytics.track("model_downloaded", ["model": model.id])
                 onReady(model)
             } catch is CancellationError {
                 states[model.id] = .notDownloaded

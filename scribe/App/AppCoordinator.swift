@@ -1,6 +1,8 @@
 import Foundation
 import Observation
 import os
+import Aptabase
+import Sparkle
 
 /// Records audio. `AudioCapture` is the real one; tests use a fake.
 protocol AudioSource: AnyObject {
@@ -26,6 +28,8 @@ final class AppCoordinator {
     @ObservationIgnored let inserter: any TextInserting
     @ObservationIgnored let audio: any AudioSource
     @ObservationIgnored let hotkey = HotkeyMonitor()
+    /// Checks the appcast in Info.plist (SUFeedURL) for updates; off in tests.
+    @ObservationIgnored let updater = SPUStandardUpdaterController(startingUpdater: !AppCoordinator.isHeadless, updaterDelegate: nil, userDriverDelegate: nil)
 
     private(set) var phase: SessionPhase = .idle {
         didSet {
@@ -90,6 +94,7 @@ final class AppCoordinator {
         hotkey.onEvent = { [weak self] event in self?.handle(event) }
 
         guard !Self.isHeadless else { return }
+        Analytics.start()
         overlay = OverlayController(coordinator: self)
         startHotkey()
         if settings.preloadModels { loadTask = loadModels() }
@@ -181,6 +186,7 @@ final class AppCoordinator {
                                        speechSeconds: heldFor.seconds,
                                        whisperMs: (whisperDone - releasedAt).milliseconds,
                                        cleanupMs: cleanupMs, cleanupFellBack: fellBack))
+            trackDictation()
             switch result {
             case .pasted: show(.done)
             case .copiedOnly(let reason): show(.message(reason))
@@ -190,6 +196,17 @@ final class AppCoordinator {
             show(.message(error.localizedDescription))
         }
         scheduleUnload()
+    }
+
+    private func trackDictation() {
+        let props: [String: any Value] = [
+            "speechModel": settings.whisperModelID,
+            "cleanupModel": settings.llmModelID ?? "none",
+            "cleanupEnabled": settings.cleanupEnabled,
+            "liveText": settings.liveText.rawValue,
+        ]
+        Analytics.track("dictation", props)
+        Analytics.trackMonthlyActive(props)
     }
 
     private func cancelRecording() {

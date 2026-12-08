@@ -29,6 +29,18 @@
       "version": {
         "version-range": "1.4.0..<2.0.0",
       },
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/sparkle-project/Sparkle",
+      "version": {
+        "version-range": "2.10.0..<3.0.0",
+      },
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/aptabase/aptabase-swift",
+      "version": {
+        "version-range": "0.4.0..<0.5.0",
+      },
     },
   ],
   "files": [
@@ -72,6 +84,14 @@
           "package": "swift-transformers",
           "product-name": "Tokenizers",
           "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "Sparkle",
+          "product-name": "Sparkle",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "aptabase-swift",
+          "product-name": "Aptabase",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
@@ -84,6 +104,7 @@
         "ENABLE_PREVIEWS": "YES",
         "ENABLE_RESOURCE_ACCESS_AUDIO_INPUT": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Scribe",
         "INFOPLIST_KEY_LSUIElement": "YES",
         "INFOPLIST_KEY_NSMicrophoneUsageDescription": "Scribe records your voice while you hold the dictation key and transcribes it on this Mac.",
