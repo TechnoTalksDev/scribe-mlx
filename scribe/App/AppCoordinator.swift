@@ -29,7 +29,10 @@ final class AppCoordinator {
     @ObservationIgnored let audio: any AudioSource
     @ObservationIgnored let hotkey = HotkeyMonitor()
     /// Checks the appcast in Info.plist (SUFeedURL) for updates; off in tests.
-    @ObservationIgnored let updater = SPUStandardUpdaterController(startingUpdater: !AppCoordinator.isHeadless, updaterDelegate: nil, userDriverDelegate: nil)
+    @ObservationIgnored let updater: SPUStandardUpdaterController
+    @ObservationIgnored private let updateWatcher: UpdateWatcher  // Sparkle holds its delegate weakly
+    /// The newer version Sparkle last found, shown in the menu; nil when up to date or not checked yet.
+    private(set) var availableUpdate: String?
 
     private(set) var phase: SessionPhase = .idle {
         didSet {
@@ -74,6 +77,10 @@ final class AppCoordinator {
         self.cleaner = cleaner
         self.inserter = inserter ?? TextInserter()
         self.audio = audio
+        let watcher = UpdateWatcher()
+        updateWatcher = watcher
+        updater = SPUStandardUpdaterController(startingUpdater: !Self.isHeadless, updaterDelegate: watcher, userDriverDelegate: nil)
+        updateWatcher.onChange = { [weak self] version in self?.availableUpdate = version }
 
         self.models.verify = { model, url in
             // Load into a separate instance so a live session isn't disturbed.
@@ -312,4 +319,17 @@ nonisolated func withTimeout<T: Sendable>(_ limit: Duration, _ operation: @escap
 extension Duration {
     nonisolated var milliseconds: Int { Int(components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000) }
     nonisolated var seconds: Double { Double(components.seconds) + Double(components.attoseconds) / 1e18 }
+}
+
+/// Tells the coordinator when Sparkle finds (or stops finding) a newer version.
+@MainActor
+final class UpdateWatcher: NSObject, SPUUpdaterDelegate {
+    var onChange: ((String?) -> Void)?
+    nonisolated func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        let version = item.displayVersionString
+        MainActor.assumeIsolated { onChange?(version) }  // Sparkle calls delegates on the main thread
+    }
+    nonisolated func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
+        MainActor.assumeIsolated { onChange?(nil) }
+    }
 }

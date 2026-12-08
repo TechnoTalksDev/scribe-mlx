@@ -13,6 +13,12 @@ struct MenuBarContent: View {
         } else {
             Button(status, action: showSettings)
         }
+        if let version = app.availableUpdate {
+            Button("Update available: Scribe \(version)…", systemImage: "arrow.down.circle") {
+                NSApp.activate()
+                app.updater.checkForUpdates(nil)
+            }
+        }
         if app.speechLoaded {
             // An absolute time, since the menu doesn't re-render while open.
             Text(app.unloadAt.map { "Models in memory until \($0.formatted(date: .omitted, time: .shortened))" } ?? "Models in memory")

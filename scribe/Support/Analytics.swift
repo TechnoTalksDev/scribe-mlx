@@ -21,7 +21,7 @@ enum Analytics {
 
     static func track(_ name: String, _ props: [String: any Value] = [:]) {
         guard enabled else { return }
-        Aptabase.shared.trackEvent(name, with: props)
+        Aptabase.shared.trackEvent(name, with: props.merging(hardware) { mine, _ in mine })
         // Aptabase only polls after didBecomeActive, which a menu bar app rarely gets, so send now.
         Aptabase.shared.flush()
     }
@@ -32,6 +32,20 @@ enum Analytics {
         guard enabled, shouldSend(lastSent: defaults.string(forKey: monthKey), now: now) else { return }
         track("monthly_active", props)
         defaults.set(month(now), forKey: monthKey)
+    }
+
+    /// Aptabase's own deviceModel ("Mac15,6") doesn't say the chip or memory, so every event adds them.
+    static var hardware: [String: any Value] {
+        ["chip": chip, "ramGB": Int(ProcessInfo.processInfo.physicalMemory >> 30)]
+    }
+
+    /// "M3 Pro", from "Apple M3 Pro".
+    private static var chip: String {
+        var size = 0
+        sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
+        var name = [CChar](repeating: 0, count: size)
+        sysctlbyname("machdep.cpu.brand_string", &name, &size, nil, 0)
+        return String(cString: name).replacingOccurrences(of: "Apple ", with: "")
     }
 
     static func shouldSend(lastSent: String?, now: Date) -> Bool { lastSent != month(now) }

@@ -166,7 +166,7 @@ Measured on an M-series MacBook Air with 24 GB of memory (Release build):
 
 Release builds send a few anonymous stats to help improve Scribe. Turn them off in Settings → General → Privacy. Builds from source send nothing.
 
-- App version, macOS version, Mac model and locale
+- App version, macOS version, Mac model, chip (e.g. M3 Pro), memory size and locale
 - Which speech and cleanup models you use, and whether cleanup and live text are on
 - Which features you use (dictating, checking for updates, downloading a model)
 - No audio, transcripts, text, or user or device ID. The server derives a country from your IP address and doesn't store the address.
