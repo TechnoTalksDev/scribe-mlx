@@ -44,11 +44,14 @@ enum CleanupEval {
         print("Cleanup eval with \(directory.lastPathComponent)")
 
         let cleaner = MLXTextCleaner()
+        let loadStart = ContinuousClock.now
         do { try await cleaner.load(modelDirectory: directory) } catch {
             print("Couldn't load model: \(error)")
             exit(1)
         }
+        let loaded = ContinuousClock.now
         _ = try? await cleaner.clean("warm up", systemPrompt: CleanupPrompt.defaultSystemPrompt)
+        print("Load: \(loaded - loadStart), first cleanup: \(ContinuousClock.now - loaded)")
 
         var passed = 0, answeredQuestions = 0, corrections = 0, correctionsPassed = 0
         for (raw, expected, retracted) in samples {

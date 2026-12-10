@@ -47,7 +47,7 @@ final class AppCoordinator {
     private(set) var modelLoadError: String?
 
     /// How long cleanup may take for a transcript of this many words before the raw text is pasted instead.
-    /// Measured on Qwen3 4B: about 0.5 s + 30 ms per word, so this leaves ~1.7× headroom (212 words: 6.6 s of 11.6 s).
+    /// Measured on Qwen3 4B: about 0.1 s + 27 ms per word, so this leaves ~2× headroom (212 words: 5.9 s of 11.6 s).
     @ObservationIgnored var cleanupTimeout: (Int) -> Duration = { words in .seconds(max(4, 1 + 0.05 * Double(words))) }
     @ObservationIgnored private var overlay: OverlayController?
     @ObservationIgnored private var pressedAt = ContinuousClock.now

@@ -149,7 +149,7 @@ xcodebuild -project scribe.xcodeproj -scheme scribe -derivedDataPath .build/dd t
 .build/dd/Build/Products/Release/scribe.app/Contents/MacOS/scribe --eval-cleanup [model-folder]
 ```
 
-The Whisper tests run only once Small (English) has been downloaded in the app. `--eval-cleanup` runs 26 sample transcripts through the cleanup model and prints pass/fail and latency. A self-correction sample fails if the retracted word ("two" in "two no three") is still in the output.
+The Whisper tests run only once Small (English) has been downloaded in the app. `--eval-cleanup` runs 26 sample transcripts through the cleanup model and prints pass/fail and latency. A self-correction sample fails if the retracted word ("two" in "two no three") is still in the output. Why MLX and not llama.cpp/GGUF: [docs/gguf-vs-mlx.md](docs/gguf-vs-mlx.md).
 
 Measured on an M-series MacBook Air with 24 GB of memory (Release build):
 
@@ -158,8 +158,8 @@ Measured on an M-series MacBook Air with 24 GB of memory (Release build):
 | small.en, 11 s clip | 250 ms, exact transcript |
 | First live text after speech starts | 0.67 s |
 | Release to pasted text, 12 s of speech | 1.6 s (transcribe 0.6 s, cleanup 0.9 s) |
-| Cleanup eval, Qwen3 4B Instruct | 25/26, self-corrections 10/10, 25-word cleanup 1.2 s |
-| Cleanup eval, Qwen3 1.7B | 20/26, self-corrections 6/10, 25-word cleanup 0.5 s |
+| Cleanup eval, Qwen3 4B Instruct | 25/26, self-corrections 10/10, 25-word cleanup 0.8 s (M5) |
+| Cleanup eval, Qwen3 1.7B | 20/26, self-corrections 6/10, 25-word cleanup 0.4 s (M5) |
 | Idle CPU | 0% |
 
 ## Anonymous usage stats
