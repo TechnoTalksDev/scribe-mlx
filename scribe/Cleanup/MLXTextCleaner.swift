@@ -1,4 +1,5 @@
 import Foundation
+import MLX
 import MLXLLM
 import MLXLMCommon
 import Tokenizers
@@ -14,25 +15,37 @@ actor MLXTextCleaner: TextCleaner {
         // Swap only after the new one is ready, so the previous model keeps serving until then.
         container = newContainer
         loadedDirectory = modelDirectory
+        prefix = nil
         Log.cleanup.info("Loaded \(modelDirectory.lastPathComponent, privacy: .public)")
     }
 
     func clean(_ text: String, systemPrompt: String) async throws -> String {
         guard let container else { throw CleanupError.notLoaded }
-        var messages: [Chat.Message] = [.system(systemPrompt)]
-        for example in CleanupPrompt.examples {
-            messages.append(.user(CleanupPrompt.wrap(example.input)))
-            messages.append(.assistant(example.output))
-        }
-        messages.append(.user(CleanupPrompt.wrap(text)))
-
-        // Qwen3 templates think by default; turn it off or the answer starts with reasoning.
-        let input = UserInput(chat: messages, additionalContext: ["enable_thinking": false])
-        let prepared = try await container.prepare(input: input)
+        let prepared = try await container.prepare(input: Self.input(text, systemPrompt: systemPrompt))
         let parameters = GenerateParameters(maxTokens: CleanupPrompt.maxTokens(for: text), temperature: 0)
 
+        // The system prompt and examples are ~600 tokens and the same every time; prefilling them was
+        // ~70% of a short cleanup. Reuse their KV cache and prefill only the transcript turn.
+        var prefix = self.prefix
+        if prefix?.systemPrompt != systemPrompt {
+            prefix = try await makePrefix(container, systemPrompt: systemPrompt)
+            // A model swapped in during the await must not inherit this model's cache.
+            if self.container === container { self.prefix = prefix }
+        }
+        let tokens = prepared.text.tokens.asArray(Int.self)
+        var input = prepared
+        var cache: [KVCache]?
+        if let prefix, tokens.count > prefix.tokens.count, tokens.starts(with: prefix.tokens) {
+            input = LMInput(tokens: MLXArray(Array(tokens[prefix.tokens.count...])))
+            cache = prefix.cache.map { $0.copy() }
+        }
+
+        let job = Unchecked(value: (input, cache))
+        let stream = try await container.perform { context in
+            try MLXLMCommon.generate(input: job.value.0, cache: job.value.1, parameters: parameters, context: context)
+        }
         var output = ""
-        for await event in try await container.generate(input: prepared, parameters: parameters) {
+        for await event in stream {
             if Task.isCancelled { break }
             if case .chunk(let chunk) = event { output += chunk }
         }
@@ -42,7 +55,50 @@ actor MLXTextCleaner: TextCleaner {
     func unload() {
         container = nil
         loadedDirectory = nil
+        prefix = nil
     }
+
+    nonisolated private static func input(_ text: String, systemPrompt: String) -> UserInput {
+        var messages: [Chat.Message] = [.system(systemPrompt)]
+        for example in CleanupPrompt.examples {
+            messages.append(.user(CleanupPrompt.wrap(example.input)))
+            messages.append(.assistant(example.output))
+        }
+        messages.append(.user(CleanupPrompt.wrap(text)))
+        // Qwen3 templates think by default; turn it off or the answer starts with reasoning.
+        return UserInput(chat: messages, additionalContext: ["enable_thinking": false])
+    }
+
+    /// The prompt tokens every cleanup shares, prefilled into a KV cache. The shared part is found by
+    /// comparing two rendered prompts, since templates can render earlier turns differently (Qwen3
+    /// adds an empty think block to the last assistant turn only).
+    private func makePrefix(_ container: ModelContainer, systemPrompt: String) async throws -> Prefix? {
+        let a = try await container.prepare(input: Self.input("Hello.", systemPrompt: systemPrompt)).text.tokens.asArray(Int.self)
+        let b = try await container.prepare(input: Self.input("um 42 no wait", systemPrompt: systemPrompt)).text.tokens.asArray(Int.self)
+        let tokens = Array(zip(a, b).prefix { $0 == $1 }.map(\.0))
+        guard !tokens.isEmpty else { return nil }
+        let box = try await container.perform { context in
+            let cache = try context.model.newCache(parameters: nil)
+            let text = LMInput.Text(tokens: MLXArray(tokens))[text: .newAxis]
+            _ = context.model.nextTokenLogits(text, cache: cache, state: nil)
+            eval(cache)
+            return Unchecked(value: cache)
+        }
+        return Prefix(systemPrompt: systemPrompt, tokens: tokens, cache: box.value)
+    }
+
+    private struct Prefix {
+        let systemPrompt: String
+        let tokens: [Int]
+        let cache: [KVCache]
+    }
+    private var prefix: Prefix?
+}
+
+/// Moves a model input or KV cache across `ModelContainer.perform`. Safe because the sender keeps no other
+/// reference: caches crossing it are fresh copies or newly built.
+nonisolated private struct Unchecked<T>: @unchecked Sendable {
+    let value: T
 }
 
 /// Loads swift-transformers tokenizers for MLX. Hand-written instead of the MLXHuggingFace macros,
