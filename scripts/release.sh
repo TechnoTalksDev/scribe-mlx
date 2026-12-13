@@ -4,9 +4,10 @@
 # One-time setup: a "Developer ID Application" certificate, `xcrun notarytool store-credentials scribe-notary`,
 # Sparkle's generate_keys (its public key goes in Info.plist; the private key stays in your keychain),
 # and uv (`brew install uv`), which runs dmgbuild for the DMG.
-# Set APTABASE_APP_KEY (A-SH-...) to include usage stats; builds without it send none.
+# Set APTABASE_APP_KEY (A-SH-...) in .env or the environment to include usage stats; builds without it send none.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[[ -f .env ]] && { set -a; source .env; set +a; }  # gitignored; holds APTABASE_APP_KEY
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
 version="${1:?usage: scripts/release.sh <version>}"
@@ -30,7 +31,7 @@ rm -rf "$out" && mkdir -p "$out"
 # Sparkle compares the build number, so it must always increase.
 xcodebuild -project scribe.xcodeproj -scheme scribe -configuration Release -derivedDataPath .build/dd \
   -archivePath "$out/scribe.xcarchive" archive -quiet -allowProvisioningUpdates \
-  DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" APTABASE_APP_KEY="${APTABASE_APP_KEY:-}" MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)"
+  DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" APTABASE_APP_KEY="${APTABASE_APP_KEY:-}" APTABASE_RELEASE=YES MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)"
 xcodebuild -exportArchive -archivePath "$out/scribe.xcarchive" -exportPath "$out/export" \
   -exportOptionsPlist scripts/ExportOptions.plist -allowProvisioningUpdates -quiet
 ditto "$out/export/scribe.app" "$out/Scribe.app"

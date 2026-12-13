@@ -68,3 +68,5 @@ Frameworks/
 DerivedData/
 .upstream-functions.sh
 *.profraw
+
+.env

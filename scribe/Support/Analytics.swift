@@ -6,7 +6,7 @@ import Foundation
 /// The README lists everything sent; keep it in sync when adding events.
 enum Analytics {
     private static let appKey = Bundle.main.object(forInfoDictionaryKey: "AptabaseAppKey") as? String ?? ""
-    private static let host = "https://REPLACE-with-your-aptabase-host"
+    private static let host = "https://scribe-analytics.technotalks.net"
     private static let monthKey = "analyticsLastActiveMonth"
 
     private static var enabled: Bool {
@@ -16,7 +16,9 @@ enum Analytics {
 
     static func start() {
         guard !appKey.isEmpty, !AppCoordinator.isHeadless else { return }
-        Aptabase.shared.initialize(appKey: appKey, with: InitOptions(host: host))
+        // Only release.sh builds count as Release; install.sh builds Release config too, so the SDK's #if DEBUG can't tell.
+        let isRelease = Bundle.main.object(forInfoDictionaryKey: "AptabaseRelease") as? String == "YES"
+        Aptabase.shared.initialize(appKey: appKey, with: InitOptions(host: host, trackingMode: isRelease ? .asRelease : .asDebug))
     }
 
     static func track(_ name: String, _ props: [String: any Value] = [:]) {
@@ -43,9 +45,9 @@ enum Analytics {
     private static var chip: String {
         var size = 0
         sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
-        var name = [CChar](repeating: 0, count: size)
+        var name = [UInt8](repeating: 0, count: size)
         sysctlbyname("machdep.cpu.brand_string", &name, &size, nil, 0)
-        return String(cString: name).replacingOccurrences(of: "Apple ", with: "")
+        return String(decoding: name.prefix { $0 != 0 }, as: UTF8.self).replacingOccurrences(of: "Apple ", with: "")
     }
 
     static func shouldSend(lastSent: String?, now: Date) -> Bool { lastSent != month(now) }
