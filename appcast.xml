@@ -3,6 +3,15 @@
     <channel>
         <title>Scribe</title>
         <item>
+            <title>1.0.1</title>
+            <pubDate>Sun, 13 Dec 2026 17:42:27 -0800</pubDate>
+            <sparkle:fullReleaseNotesLink>https://github.com/TechnoTalksDev/scribe-mlx/releases</sparkle:fullReleaseNotesLink>
+            <sparkle:version>33</sparkle:version>
+            <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/TechnoTalksDev/scribe-mlx/releases/download/v1.0.1/Scribe-1.0.1.zip" length="22074949" type="application/octet-stream" sparkle:edSignature="mEtUOtd8napJl3QfF/6Orj1oVpX0IjZ+UUmFXfIUIvL1LNCBOYxJ2ksYfV9qrnC+CtMjYzaXtacu8+0ADsP0CA=="/>
+        </item>
+        <item>
             <title>1.0</title>
             <pubDate>Sun, 13 Dec 2026 17:19:04 -0800</pubDate>
             <sparkle:fullReleaseNotesLink>https://github.com/TechnoTalksDev/scribe-mlx/releases</sparkle:fullReleaseNotesLink>
