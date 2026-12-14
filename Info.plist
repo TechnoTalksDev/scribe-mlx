@@ -6,6 +6,8 @@
 	<string>$(APTABASE_APP_KEY)</string>
 	<key>AptabaseRelease</key>
 	<string>$(APTABASE_RELEASE)</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
 	<key>SUFeedURL</key>
 	<string>https://raw.githubusercontent.com/TechnoTalksDev/scribe-mlx/main/appcast.xml</string>
 	<key>SUPublicEDKey</key>

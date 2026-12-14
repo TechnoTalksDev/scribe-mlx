@@ -68,5 +68,5 @@ Frameworks/
 DerivedData/
 .upstream-functions.sh
 *.profraw
-
 .env
+sparkle-key

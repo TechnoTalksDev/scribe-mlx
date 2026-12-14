@@ -4,6 +4,8 @@
 
 <h1 align="center">scribe-mlx</h1>
 
+<p align="center"><b>Fast, local Wispr Flow for Apple silicon.</b></p>
+
 A menu bar app for local dictation on Apple silicon Macs. Hold **Right Option**, speak, let go, and the cleaned-up text is pasted at your cursor in any app.
 
 - **Private:** speech recognition (whisper.cpp) and cleanup (a small MLX LLM) run on your Mac. Audio and text never leave it. The network is used only to download models from Hugging Face, check for updates, and send [anonymous usage stats](#anonymous-usage-stats) (which you can turn off).
