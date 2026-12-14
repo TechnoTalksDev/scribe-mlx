@@ -30,7 +30,7 @@ func draw() {
     blue.withAlphaComponent(0.6).setStroke()
     arrow.stroke()
 
-    let text = NSAttributedString(string: "Drag Scribe into Applications to install it", attributes: [
+    let text = NSAttributedString(string: "Drag Scribe into Applications, then close this window", attributes: [
         .font: NSFont.systemFont(ofSize: 13),
         .foregroundColor: NSColor(white: 0.5, alpha: 1),
     ])

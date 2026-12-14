@@ -47,7 +47,7 @@ struct GeneralTab: View {
 
             Section("Privacy") {
                 Toggle("Share anonymous usage stats", isOn: $settings.shareUsageStats)
-                Text("App and macOS version, which models and features you use. Never audio or text.")
+                Text("App and macOS version, chip, models and features used. Audio and transcriptions are not shared.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
