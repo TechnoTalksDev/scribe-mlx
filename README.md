@@ -4,7 +4,7 @@
 
 <h1 align="center">scribe-mlx</h1>
 
-<p align="center"><b>Fast, local Wispr Flow for Apple silicon.</b></p>
+<p align="center"><b>fast local wispr flow for apple silicon</b></p>
 
 A menu bar app for local dictation on Apple silicon Macs. Hold **Right Option**, speak, let go, and the cleaned-up text is pasted at your cursor in any app.
 
@@ -14,7 +14,7 @@ A menu bar app for local dictation on Apple silicon Macs. Hold **Right Option**,
 
 ## Install
 
-[Download Scribe.dmg](https://github.com/TechnoTalksDev/scribe-mlx/releases/latest/download/Scribe.dmg), open it and drag **Scribe** into Applications. It's signed and notarized, and updates itself (Settings → General → Check for Updates…).
+[Download Scribe.dmg](https://github.com/TechnoTalksDev/scribe-mlx/releases/latest/download/Scribe.dmg), open it and drag **Scribe** into Applications. 
 
 To build it yourself instead, read on.
 
@@ -32,7 +32,7 @@ To build it yourself instead, read on.
 git clone https://github.com/TechnoTalksDev/scribe-mlx.git
 cd scribe-mlx
 scripts/build_whisper.sh   # builds whisper.cpp into Frameworks/
-scripts/install.sh         # builds Release, installs to /Applications and launches it
+scripts/install.sh         # builds, installs to /Applications and launches it
 ```
 
 Run `scripts/install.sh` again to update. Settings, models and stats are kept.
@@ -58,7 +58,7 @@ Grant the permissions once more after the first signed install; later updates ke
 Look for the waveform icon in the menu bar.
 
 1. Click it → **Settings…** → **Models**.
-2. Select **Small (English)** for speech and **Qwen3 4B Instruct** for cleanup. Selecting a model downloads it.
+2. Select a model to downlod it
 3. In **General**, grant the three permissions below. Each one has a button that opens the right System Settings pane.
 4. Click into any text field and try it.
 
@@ -140,7 +140,7 @@ release  → WhisperEngine final pass → MLXTextCleaner → TextInserter (paste
 
 ### Design choices
 
-- **Whisper**: greedy decoding (beam search was slower with the same text), English only, and whisper.cpp's built-in Silero VAD plus a small energy gate so silence never reaches the model.
+- **Whisper**: greedy decoding, English only, and whisper.cpp's built-in Silero VAD plus a small energy gate so silence never reaches the model.
 - **Live text** refreshes every 0.7 s on power and 1.2 s on battery, half as often when the Mac is hot, and turns off in Low Power Mode (setting: Automatic).
 - **Cleanup** runs at temperature 0 with thinking turned off. The raw transcript is pasted instead when the output is empty, much longer or shorter than the input, a refusal, or too slow (the limit grows with length: 4 s for short dictation, about 12 s for 200 words).
 
@@ -153,7 +153,7 @@ xcodebuild -project scribe.xcodeproj -scheme scribe -derivedDataPath .build/dd t
 
 The Whisper tests run only once Small (English) has been downloaded in the app. `--eval-cleanup` runs 26 sample transcripts through the cleanup model and prints pass/fail and latency. A self-correction sample fails if the retracted word ("two" in "two no three") is still in the output. Why MLX and not llama.cpp/GGUF: [docs/gguf-vs-mlx.md](docs/gguf-vs-mlx.md).
 
-Measured on an M-series MacBook Air with 24 GB of memory (Release build):
+Measured on an M5 MacBook Air with 24 GB of memory (Release build):
 
 | What | Result |
 | --- | --- |
