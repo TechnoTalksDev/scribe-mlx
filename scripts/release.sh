@@ -60,7 +60,15 @@ cp "$out/updates/appcast.xml" appcast.xml
 
 # The zip must be live before the appcast points at it.
 # Scribe.dmg keeps one name so releases/latest/download/Scribe.dmg always works.
-gh release create "v$version" "$out/Scribe.dmg" "$out/updates/$zip" --repo "$repo" --title "Scribe $version" --generate-notes --target "$(git rev-parse HEAD)"
+# Big uploads often drop mid-transfer and a failed `gh release create` deletes everything, so upload into a draft and retry.
+gh release create "v$version" --draft --repo "$repo" --title "Scribe $version" --generate-notes --target "$(git rev-parse HEAD)"
+for f in "$out/Scribe.dmg" "$out/updates/$zip"; do
+  for try in 1 2 3 4 5; do
+    GODEBUG=http2client=0 gh release upload "v$version" "$f" --clobber --repo "$repo" && break
+    [[ $try == 5 ]] && { echo "Upload failed. Draft v$version is kept; upload $f with gh release upload, publish it, then commit appcast.xml."; exit 1; }
+  done
+done
+gh release edit "v$version" --draft=false --repo "$repo"
 git add appcast.xml
 git commit -m "Release $version"
 git push
