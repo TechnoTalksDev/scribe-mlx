@@ -6,6 +6,8 @@
 	<string>$(APTABASE_APP_KEY)</string>
 	<key>AptabaseRelease</key>
 	<string>$(APTABASE_RELEASE)</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
